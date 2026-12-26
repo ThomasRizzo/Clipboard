@@ -86,7 +86,21 @@ Every Roku TV exposes a local REST API at `http://<tv-ip>:8060` with no cloud or
 
 ---
 
-## 4. Commercial Wi-Fi / Physical-Button Remotes (Direct Local HTTP, No Phone)
+## 4. Phone-as-Remote (Current Leading Option)
+
+Since she already handles her touchscreen phone comfortably, turning her phone into a custom simplified remote avoids buying or building extra hardware altogether.
+
+- **Form factor & UX:** Either a lightweight native mobile app or a single-page web app / **PWA (Progressive Web App)** pinned to her phone's home screen for one-tap access.
+- **Layout:** Giant numbered buttons (`0–9`) plus labeled one-tap favorite channel tiles (e.g., `52 — PBS`, `4 — CBS`), Volume Up/Down/Mute, and Power—nothing extra to confuse her.
+- **How it talks to the TV:** Each button fires an HTTP `POST` to Roku ECP on port `8060` (`launch/tvinput.dtv?ch=...&chan=...&lcn=...` for Live TV channels, `launch/<appId>` for standalone apps, or `keypress/Lit_N`, `VolumeUp`, etc.). It can also poll `GET /query/tv-active-channel` to display what channel is currently playing.
+- **Network requirement:** The phone must be on the **same home Wi-Fi/LAN** (or connected via VPN) as the Roku TV, with **Control by mobile apps → Network access = Enabled** on the TV.
+- **Browser vs. native app caveat (CORS & mixed content):**
+  - A browser page served over `https://` (such as GitHub Pages) cannot call `http://<tv-ip>:8060` directly due to mixed-content blocking, and Roku's `:8060` server does not send CORS headers (so a browser can do fire-and-forget `POST` with `mode: "no-cors"` from a local `http://` page, but cannot read XML responses like `/query/tv-active-channel`).
+  - **Cleanest paths:** Either build a tiny **native mobile app** (no CORS or mixed-content restrictions, talks straight to `:8060` with no extra box needed) or serve the **PWA** from a small local HTTP proxy on her LAN (e.g., a Pi/always-on machine) that forwards both `POST` commands and `GET /query/tv-active-channel`.
+
+---
+
+## 5. Commercial Wi-Fi / Physical-Button Remotes (Direct Local HTTP, No Phone)
 
 Pure Wi-Fi handhelds are rare because Wi-Fi drains AA/AAA batteries quickly and adds 1–3 s wake lag per press. Commercial options pair a low-power physical remote with a small wall-powered Wi-Fi hub:
 
@@ -105,9 +119,9 @@ Pure Wi-Fi handhelds are rare because Wi-Fi drains AA/AAA batteries quickly and 
 
 ---
 
-## 5. Recommended DIY Approach (~$25 Total, Best UX for an Elderly Parent)
+## 6. Recommended Physical-Button DIY Approach (~$25 Total)
 
-Pair a **~$12 big-button senior universal IR remote** (giant physical `0–9`, Volume, and Power buttons; 1+ year AAA battery life; zero charging) with a **Raspberry Pi Pico W or ESP32 (~$6–10) + $1 IR receiver (`TSOP38238`)** powered directly off the TV's USB port:
+If you decide you want a dedicated physical remote instead of her phone, pair a **~$12 big-button senior universal IR remote** (giant physical `0–9`, Volume, and Power buttons; 1+ year AAA battery life; zero charging) with a **Raspberry Pi Pico W or ESP32 (~$6–10) + $1 IR receiver (`TSOP38238`)** powered directly off the TV's USB port:
 
 - The Pico W / ESP32 stays permanently connected to Wi-Fi (zero wake lag).
 - It decodes IR button presses from the senior remote—buffering multi-digit numbers like `5` `2` (e.g., 800 ms timeout or Enter)—and immediately fires the matching Roku ECP `POST` to `http://<tv-ip>:8060/...` (either `launch/tvinput.dtv?ch=...&chan=...&lcn=...` or `launch/<appId>`).
@@ -116,7 +130,7 @@ Pair a **~$12 big-button senior universal IR remote** (giant physical `0–9`, V
 
 ---
 
-## 6. Open-Source ESP32 Handheld Remote: OMOTE
+## 7. Open-Source ESP32 Handheld Remote: OMOTE
 
 If you want to build a programmable handheld remote itself instead of an IR-to-HTTP bridge:
 
